@@ -1,0 +1,19 @@
+# Signal for the board (step 4.1): signal-cli-rest-api, linked as a secondary device on Ryan's account.
+# Start on the Pi:  docker compose -f ~/familyboard/deploy/signal/compose.yml up -d
+# Docs: https://github.com/bbernhard/signal-cli-rest-api
+services:
+  signal:
+    image: bbernhard/signal-cli-rest-api:0.102 # pinned; arm64 build for the Pi 5
+    container_name: signal
+    restart: unless-stopped
+    environment:
+      # One long-running signal-cli; the backend listens on a websocket (step 4.2).
+      MODE: json-rpc
+      # Messages wait on Signal's servers until the backend is listening, so a restart loses none.
+      JSON_RPC_RECEIVE_MODE: manual
+    ports:
+      # localhost only. Docker's published ports skip ufw, so the 127.0.0.1 here is what keeps it private.
+      - "127.0.0.1:8080:8080"
+    volumes:
+      # Signal account keys. git-ignored (data/), never leaves the Pi; backed up in step 5.3.
+      - ../../backend/data/signal:/home/.local/share/signal-cli

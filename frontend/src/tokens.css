@@ -1,0 +1,22 @@
+/* Design tokens: every color, size and radius the UI uses lives here. */
+:root {
+  /* Members — keep in sync with backend/migrations/001_members.sql */
+  --ryan: #34c759;
+  --julie: #1e3a8a;
+  --family: #e6a800;
+
+  /* Surfaces and text */
+  --bg: #f2f2f7;
+  --card: #ffffff;
+  --text: #1d1d1f;
+  --text-2: #6e6e73;
+  --hairline: rgba(0, 0, 0, 0.08);
+
+  /* Shape and spacing */
+  --radius: 22px;
+  --gap: 20px;
+  --pad: 28px;
+  --touch: 44px; /* minimum touch target */
+
+  --font: "Inter Variable", "Pretendard Variable", "Apple Color Emoji", "Noto Color Emoji", system-ui, sans-serif; /* Inter has no Hangul; Pretendard fills in; emoji from Noto on the Pi (6.10) */
+}

@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<!-- Installed to ~/.config/labwc/rc.xml; merged on top of /etc/xdg/labwc/rc.xml. -->
+<openbox_config xmlns="http://openbox.org/3.4/rc">
+  <!-- Native multi-touch for Chromium (needed for pinch later). Pi's autotouch set mouseEmulation="yes";
+       it leaves this file alone while a touch line exists. The name includes the USB port: if the touch
+       cable moves to another port, update it from `libinput list-devices`. -->
+  <touch deviceName="ILITEK ILITEK-TP (USB 3-2)" mapToOutput="HDMI-A-1" mouseEmulation="no"/>
+  <keyboard>
+    <!-- Pressed once by kiosk.sh to hide the pointer. -->
+    <keybind key="A-W-h">
+      <action name="HideCursor"/>
+      <action name="WarpCursor" x="-1" y="-1"/>
+    </keybind>
+  </keyboard>
+</openbox_config>

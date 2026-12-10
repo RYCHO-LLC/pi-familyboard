@@ -1,0 +1,30 @@
+# Wyze cameras for Screen 3 (step 6.6): docker-wyze-bridge, IDisposable's maintained fork (go2rtc inside).
+# Start on the Pi (reads only the WYZE_* values from the board's .env):
+#   docker compose --env-file ~/familyboard/.env -f ~/familyboard/deploy/wyze/compose.yml up -d
+# Docs: https://github.com/IDisposable/docker-wyze-bridge
+services:
+  wyze:
+    # Pinned to the exact build (digest), so a re-published 4.5.0 can't swap in other code: on the host network
+    # it can reach the board's and Signal's local services. To update: change both the tag and the digest
+    # (docker pull <image>:<new tag>, then docker image inspect <image>:<new tag> --format '{{json .RepoDigests}}').
+    image: idisposablegithub365/wyze-bridge:4.5.0@sha256:708903d2882c76966ecb29763a075372d89773aa6796d0aab70f04369cc6d521
+    container_name: wyze
+    restart: unless-stopped
+    environment:
+      # Only these reach the container; the rest of .env (Google, Claude, ...) stays out.
+      WYZE_EMAIL: ${WYZE_EMAIL}
+      WYZE_PASSWORD: ${WYZE_PASSWORD}
+      WYZE_API_ID: ${WYZE_API_ID}
+      WYZE_API_KEY: ${WYZE_API_KEY}
+      WYZE_TOTP_KEY: ${WYZE_TOTP_KEY:-}
+      FILTER_NAMES: ${WYZE_CAMERAS} # only the cameras the board shows
+      BRIDGE_IP: 127.0.0.1 # the kiosk on this Pi is the only viewer
+      SNAPSHOT_INTERVAL: 0s # no stills piling up on the SD card
+    # On the Pi's own network (Ryan approved 2026-12-06): the cameras' direct (TUTK) connection fails through
+    # Docker's NAT ("discovery timeout"). The bridge then listens on all of the Pi's addresses (5080 status page,
+    # 1984 go2rtc API, 8554 RTSP, 8888 HLS, 8889 + 8189/udp WebRTC) and has no setting to narrow that, so ufw
+    # (default deny incoming) is what keeps them private. The board reaches them at 127.0.0.1.
+    network_mode: host
+    volumes:
+      # Wyze login token and camera list. git-ignored (data/), never leaves the Pi.
+      - ../../backend/data/wyze:/config

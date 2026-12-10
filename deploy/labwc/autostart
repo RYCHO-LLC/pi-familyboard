@@ -1,0 +1,2 @@
+# Installed to ~/.config/labwc/autostart; runs after the system autostart (desktop + panel), which the kiosk covers.
+/home/admin/familyboard/deploy/kiosk.sh &
