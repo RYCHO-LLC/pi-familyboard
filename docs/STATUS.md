@@ -24,11 +24,7 @@ The cameras and the Pi have DHCP reservations on the router, so the ufw camera r
 Backups arrive daily on the Mac (checked 2026-12-06).
 
 ## How the board behaves
-- **Daytime:** 90% brightness. After 15 min untouched the power saver starts. If there are photos, it shows them (shuffled, 7 s each, crossfade). If not, the screen goes black and the backlight goes off (DDC brightness 0, so the HDMI signal stays on).
-- **11 PM to 6 AM:** dims to 20% after 1 min untouched, and back to 90% on a touch. The power saver is always black, never photos.
-- **Settings:**
-  - `DAY`/`NIGHT` levels: `backend/app/screen.py`.
-  - `DIM_MS`, `isNight`, `PHOTO_MS`, `SLEEP_MS`: `frontend/src/App.jsx`.
+- **Always on** (2026-12-11): 90% brightness day and night. No power saver, no night dimming, no photo screensaver. Each page load sets the backlight to 90 over DDC. Level: `DAY` in `backend/app/screen.py`. (Steps 3.3, 5.2 and 5.4 built those modes; git history has them.)
 - **Calendars** sync every minute. **Weather** refreshes every 15 min, using a location rounded to about 1 km.
 
 ## Security and privacy (brief section 6)
@@ -61,8 +57,8 @@ Backups arrive daily on the Mac (checked 2026-12-06).
   ```
   Then `sh deploy/deploy.sh` from the Mac works again. To close SSH afterwards, run `sudo ufw delete allow from 192.168.0.0/16 to any port 22` and `sudo systemctl disable --now ssh.socket ssh.service`.
 - **Automatic updates** (2026-12-06): `unattended-upgrades` installs Debian (incl. security) and Raspberry Pi (Chromium, kernel, firmware) updates every morning (`apt-daily-upgrade.timer`), and reboots at 03:30 only when an update needs it; the board comes back by itself. Docker images are not auto-updated (pinned). Config: `/etc/apt/apt.conf.d/52familyboard-upgrades` and `20auto-upgrades`; log: `/var/log/unattended-upgrades/`.
-- **Wi-Fi pinned to one router radio** (2026-12-09): the mesh router kept steering the Pi every ~5 minutes to a radio that never let it in, so the Pi dropped off the network, sometimes for hours (Signal, Nest and cameras all stopped; only a power cut fixed it). The Wi-Fi connection (`nmcli connection show` lists its name) is now locked to the BSSID of the strong radio next to it. If that router unit is replaced or moved, update or clear the pin: `sudo nmcli connection modify "<connection>" 802-11-wireless.bssid ""` (or the new unit's BSSID from `iw dev wlan0 scan`), then `sudo nmcli connection up "<connection>"`.
-- **Self-heal** (2026-12-09, `deploy/health/`, installed with `sudo sh ~/familyboard/deploy/health/install.sh`): a root timer checks the router, the internet and the board every minute. After 3 bad minutes it resets Wi-Fi (or restarts the backend); after 10 it reboots, never within 20 minutes of a boot. Diary: `/var/log/familyboard-health.log` (an hourly OK line, every failure with a snapshot). The system journal is now kept on disk (`/etc/systemd/journald.conf.d/90-familyboard-persistent.conf`, max 200 MB), so `journalctl -b -1` shows the boot before a power cut.
+- **Wi-Fi pinned to one router radio, 2.4 GHz** (2026-12-09, moved 2026-12-11): the mesh router kept steering the Pi to a radio that never let it in. The 5 GHz radio it was then pinned to also refused it for long stretches (NetworkManager: "association took too long"), so on 2026-12-11 it moved to the strongest 2.4 GHz radio, band `bg`. The Wi-Fi connection (`nmcli connection show` lists its name) holds the pin. If that router unit is replaced or moved, update or clear it: `sudo nmcli connection modify "<connection>" 802-11-wireless.bssid "" 802-11-wireless.band ""` (or the new unit's 2.4 GHz BSSID from `nmcli dev wifi list`), then `sudo reboot`. An Ethernet cable would end Wi-Fi trouble for good.
+- **Self-heal** (2026-12-09, `deploy/health/`, installed with `sudo sh ~/familyboard/deploy/health/install.sh`): a root timer checks the router, the internet and the board every minute. The network counts as down only if both the router ping and the internet fail. After 3 bad minutes, and every 10 after that, it resets Wi-Fi; network trouble never reboots (changed 2026-12-11, after the old rule rebooted the Pi every 20 minutes for a day and a half). A backend down 3 minutes is restarted, and one down 10 minutes reboots the Pi, never within 20 minutes of a boot. Diary: `/var/log/familyboard-health.log` (an hourly OK line, every failure with a snapshot). The system journal is now kept on disk (`/etc/systemd/journald.conf.d/90-familyboard-persistent.conf`, max 200 MB), so `journalctl -b -1` shows the boot before a power cut.
 - **SSH by IP:** the Mac may look up `pi-familyboard.local` as the Pi's IPv6 address, which ufw blocks for SSH. Use `ssh -i ~/.ssh/familyboard -o HostKeyAlias=pi-familyboard.local admin@<the Pi's IPv4 address>`.
 - **Wi-Fi power saving is off** (2026-12-06), so the Pi doesn't drop off Wi-Fi: `/etc/NetworkManager/conf.d/wifi-powersave-off.conf` holds `[connection]` / `wifi.powersave = 2`. Check with `/usr/sbin/iw dev wlan0 get power_save` (should say off). On a fresh Pi, recreate that file with sudo and reboot.
 - **Wyze camera bridge** (step 6.6), started once; it restarts itself after reboots:
@@ -77,14 +73,6 @@ Backups arrive daily on the Mac (checked 2026-12-06).
   ```bash
   docker compose -f ~/familyboard/deploy/signal/compose.yml up -d
   ```
-- **Add screensaver photos:**
-  1. On the Mac, convert and resize:
-     ```bash
-     sips -s format jpeg -Z 1600 IN.HEIC --out OUT.jpg
-     ```
-  2. Copy the results to `~/familyboard/backend/data/photos/` on the Pi (needs SSH, or a USB stick).
-  3. `.jpg`, `.png`, `.webp` and `.gif` are used. An empty folder means the plain black power saver.
-
 ## Backups (step 5.3)
 - **On the Pi:** cron runs `deploy/backup/backup.sh` at :17 every hour and sends at most one backup a day. The log is `~/.familyboard-backup.log`; the date of the last success is in `~/.familyboard-backup-day`.
 - **Contents:** a consistent SQLite snapshot, `google_token.json`, `nest_token.json` and the Signal data. **Not** `.env` and not photos.

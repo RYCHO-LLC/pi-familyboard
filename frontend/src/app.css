@@ -519,21 +519,6 @@ body {
   text-decoration: line-through;
 }
 
-/* Power saver: black layer over everything (keyboard included) while the screen sleeps */
-.sleep {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  background: #000;
-}
-.sleep .photo {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain; /* whole photo, black bars, whether it's portrait or landscape */
-}
-
 /* On-screen keyboard: full width, slides up from the bottom over a light shade (no blur). */
 .kbshade {
   position: fixed;

@@ -21,8 +21,8 @@ Also:
 
 - **Shopping list** on the home screen: add, check off, swipe to delete.
 - **Three screens**, switched with a two-finger swipe; the board returns home after 2 minutes untouched.
-- **Power saver and night mode**: a photo screensaver after 15 minutes, dimmed from 11 PM to 6 AM, awake on a touch.
-- **Self-healing**: a watchdog resets Wi-Fi, restarts the backend or reboots the Pi if something stays down.
+- **Always on**: full brightness day and night. (It had a photo screensaver and night dimming; they were removed on 2026-12-11, see [Bugs and fixes](#bugs-and-fixes).)
+- **Self-healing**: a watchdog resets Wi-Fi if the network drops and restarts the backend (or, as a last resort, the Pi) if the board stops answering.
 - **Daily backups** pushed from the Pi to a Mac on the home network.
 
 ## The Signal agent
@@ -118,6 +118,26 @@ One person and Claude Code, over a weekend: about 2 days and 5 hours, roughly 30
 | [docs/KICKOFF_PROMPT.md](docs/KICKOFF_PROMPT.md) | The first message that started the project |
 | [docs/STATUS.md](docs/STATUS.md) | How the finished board behaves, and maintenance notes |
 | [docs/SUMMARY.md](docs/SUMMARY.md) | Time, size, cost and environmental cost in one paragraph |
+
+## Bugs and fixes
+
+The board ran for a few days before real life found the weak spots. Each fix below was found from logs, not guessed.
+
+**Wi-Fi that never came back (2026-12-09).** Twice the Pi fell off Wi-Fi and stayed off until it was unplugged, taking the Signal bot, the thermostat and the cameras with it. The cause was the mesh router: it "steered" the Pi every few minutes to a radio that never accepted it. Fix: pin the Pi's Wi-Fi to one radio, add a self-heal timer (`deploy/health/`) that checks the router, the internet and the board every minute, and keep the system log on disk so the next failure leaves evidence behind.
+
+**The board that kept turning itself off and on (2026-12-11).** The self-heal made things worse: the board went dark and came back about every 20 minutes, day and night. The logs on disk showed 95 restarts in a day and a half:
+- The radio the Pi was pinned to started refusing it for long stretches ("association took too long").
+- The self-heal rebooted the Pi after 10 minutes without network. A reboot never fixed the radio, so it looped.
+- It also counted a single unanswered ping to the router as an outage, even while the internet worked.
+
+Fixes:
+- Network trouble never reboots the Pi any more. The self-heal resets Wi-Fi after 3 minutes and every 10 minutes after that, and only counts the network as down when both the router and the internet fail. A reboot is kept only for a backend stuck for 10 minutes.
+- The Pi is now pinned to the router's 2.4 GHz radio: slower, but it reaches through walls and was the strongest signal at the board. A calendar needs very little bandwidth.
+- The screen is always on. The power saver, photo screensaver and night dimming were removed; each page load sets the backlight to full.
+
+One idea that didn't work: the router offers WPA2 and WPA3, and the Pi's Wi-Fi chip logs failures on the WPA3 handshake. Turning off PMF (protected management frames) was supposed to make NetworkManager stick to WPA2, but it kept offering WPA3 anyway, so that change was dropped.
+
+**Fixing a Pi with no keyboard and SSH switched off.** The board is locked down, with SSH off. Each time, a one-shot script was copied onto the SD card's boot partition from a Mac and started once at boot with `systemd.run=` in `cmdline.txt`. The script reopens SSH for the home network (`deploy/reopen-ssh.sh`) and copies the logs onto the boot partition, which a Mac can read even though it can't read the Linux partition. It then removes itself and reboots. The same trick ran root commands without anyone typing a password.
 
 ## Repo layout
 

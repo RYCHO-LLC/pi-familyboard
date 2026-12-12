@@ -22,6 +22,10 @@ AccuracySec=5s
 [Install]
 WantedBy=timers.target
 UNIT
+# Wi-Fi power save off on the connection too (Raspberry Pi OS already ships wifi-powersave-off.conf).
+# (Tried pmf=disable on 2026-12-11 to stop WPA3/SAE: NetworkManager still offered SAE, so it did nothing.)
+WIFI=$(nmcli -t -f NAME,TYPE con show | awk -F: '$2=="802-11-wireless" {print $1; exit}')
+nmcli con modify "$WIFI" 802-11-wireless.powersave disable
 # Raspberry Pi OS keeps the journal in RAM only, so a power cut erases the evidence. Keep it on disk (capped).
 mkdir -p /etc/systemd/journald.conf.d
 printf '[Journal]\nStorage=persistent\nSystemMaxUse=200M\n' > /etc/systemd/journald.conf.d/90-familyboard-persistent.conf
